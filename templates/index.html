@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Splitwise</title>
+  <link rel="manifest" href="/static/manifest.json">
+  <meta name="theme-color" content="#1abc9c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Splitwise">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f2f5;
+      color: #2d3436;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: #1abc9c;
+      color: white;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+    header span { font-size: 22px; }
+
+    /* ── Tabs ── */
+    nav {
+      background: white;
+      display: flex;
+      border-bottom: 2px solid #eee;
+      padding: 0 24px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      padding: 13px 18px;
+      border: none;
+      background: none;
+      font-size: 14px;
+      font-weight: 500;
+      color: #636e72;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tab-btn:hover { color: #1abc9c; }
+    .tab-btn.active { color: #1abc9c; border-bottom-color: #1abc9c; font-weight: 600; }
+
+    /* ── Layout ── */
+    main { max-width: 700px; margin: 28px auto; padding: 0 16px 60px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── Card ── */
+    .card {
+      background: white;
+      border-radius: 10px;
+      padding: 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      margin-bottom: 18px;
+    }
+    .card h2 { font-size: 16px; font-weight: 600; margin-bottom: 18px; color: #2d3436; }
+    .card h3 { font-size: 14px; font-weight: 600; margin-bottom: 14px; color: #636e72; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* ── Form ── */
+    .form-group { margin-bottom: 16px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    label.field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #636e72;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid #dfe6e9;
+      border-radius: 7px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      background: white;
+    }
+    input:focus, select:focus {
+      border-color: #1abc9c;
+      box-shadow: 0 0 0 3px rgba(26,188,156,0.12);
+    }
+    input::placeholder { color: #b2bec3; }
+
+    /* ── Split type radios ── */
+    .split-type-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .split-type-group label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border: 1.5px solid #dfe6e9;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      color: #636e72;
+      transition: all 0.15s;
+    }
+    .split-type-group input[type="radio"] { display: none; }
+    .split-type-group input[type="radio"]:checked + span,
+    .split-type-group label:has(input:checked) {
+      border-color: #1abc9c;
+      background: #eafaf6;
+      color: #1abc9c;
+    }
+    /* fallback for Safari which may not support :has */
+    .split-type-group label.selected {
+      border-color: #1abc9c;
+      background: #eafaf6;
+      color: #1abc9c;
+    }
+
+    /* ── Split people rows ── */
+    .split-section { margin-top: 4px; }
+    .split-section-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #636e72;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 10px;
+    }
+    .split-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid #f5f5f5;
+    }
+    .split-row:last-child { border-bottom: none; }
+    .split-row .person-label {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .split-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+      accent-color: #1abc9c;
+    }
+    .split-row .split-value {
+      width: 110px;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+    .split-row .unit-label {
+      font-size: 12px;
+      color: #b2bec3;
+      width: 14px;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      padding: 10px 22px;
+      border: none;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: #1abc9c; color: white; width: 100%; margin-top: 6px; }
+    .btn-primary:hover { background: #16a085; }
+    .btn-sm {
+      padding: 5px 12px;
+      font-size: 12px;
+      border-radius: 5px;
+    }
+    .btn-danger { background: #ff7675; color: white; }
+    .btn-danger:hover { background: #d63031; }
+    .btn-outline {
+      background: white;
+      border: 1.5px solid #dfe6e9;
+      color: #636e72;
+    }
+    .btn-outline:hover { border-color: #1abc9c; color: #1abc9c; }
+
+    /* ── Alerts ── */
+    .alert {
+      padding: 10px 14px;
+      border-radius: 7px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      font-weight: 500;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert-success { background: #d5f5ef; color: #0e7460; border-left: 3px solid #1abc9c; }
+    .alert-error { background: #fde8e6; color: #c0392b; border-left: 3px solid #e74c3c; }
+
+    /* ── Transactions list ── */
+    .txn-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid #f5f5f5;
+    }
+    .txn-item:last-child { border-bottom: none; }
+    .txn-body { flex: 1; min-width: 0; }
+    .txn-description { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+    .txn-meta { font-size: 12px; color: #b2bec3; margin-top: 2px; }
+    .txn-split { font-size: 12px; color: #636e72; margin-top: 4px; }
+    .txn-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+    .txn-amount { font-size: 17px; font-weight: 700; color: #1abc9c; }
+
+    /* ── Balances ── */
+    .balance-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #f5f5f5;
+      font-size: 14px;
+    }
+    .balance-row:last-child { border-bottom: none; }
+    .balance-person { font-weight: 500; }
+    .balance-amount { font-weight: 700; }
+    .positive { color: #1abc9c; }
+    .negative { color: #e17055; }
+
+    .settlement-item {
+      padding: 12px 16px;
+      background: #fafffe;
+      border: 1px solid #d5f5ef;
+      border-left: 4px solid #1abc9c;
+      border-radius: 7px;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    .settlement-item strong { color: #2d3436; }
+    .settlement-amount { font-weight: 700; color: #e17055; margin-left: 4px; }
+
+    /* ── People ── */
+    .people-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .person-chip {
+      background: #f0f2f5;
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #2d3436;
+    }
+    .add-person-row { display: flex; gap: 10px; }
+    .add-person-row input { flex: 1; }
+
+    /* ── Empty state ── */
+    .empty {
+      text-align: center;
+      color: #b2bec3;
+      padding: 36px 20px;
+      font-size: 14px;
+    }
+    .empty-icon { font-size: 36px; margin-bottom: 8px; }
+
+    /* ── Loading ── */
+    .loading { text-align: center; color: #b2bec3; padding: 20px; font-size: 13px; }
+
+    /* ── Section divider ── */
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #b2bec3;
+      margin: 20px 0 10px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span>💸</span>
+  <h1>Splitwise</h1>
+</header>
+
+<nav>
+  <button class="tab-btn active" data-tab="add">Add Transaction</button>
+  <button class="tab-btn" data-tab="transactions">Transactions</button>
+  <button class="tab-btn" data-tab="balances">Balances</button>
+  <button class="tab-btn" data-tab="people">People</button>
+</nav>
+
+<main>
+
+  <!-- ── Add Transaction ── -->
+  <div class="tab-panel active" id="tab-add">
+    <div class="card">
+      <h2>New Transaction</h2>
+      <div id="add-alert" class="alert"></div>
+
+      <form id="txn-form" autocomplete="off">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="field-label" for="txn-date">Date</label>
+            <input type="date" id="txn-date" required>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="txn-amount">Amount ($)</label>
+            <input type="number" id="txn-amount" min="0.01" step="0.01" placeholder="0.00" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="txn-description">Description</label>
+          <input type="text" id="txn-description" placeholder="e.g. Dinner at Thai place" required>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="txn-paid-by">Paid By</label>
+          <select id="txn-paid-by" required>
+            <option value="">Select person...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label">Split Type</label>
+          <div class="split-type-group" id="split-type-group">
+            <label id="lbl-equal">
+              <input type="radio" name="split_type" value="equal" checked>
+              <span>Equal</span>
+            </label>
+            <label id="lbl-custom">
+              <input type="radio" name="split_type" value="custom">
+              <span>Custom amounts</span>
+            </label>
+            <label id="lbl-percentage">
+              <input type="radio" name="split_type" value="percentage">
+              <span>Percentage</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="split-section-label">Split Among</div>
+          <div class="split-section" id="split-people">
+            <div class="empty">Add people in the People tab first.</div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Add Transaction</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── Transactions ── -->
+  <div class="tab-panel" id="tab-transactions">
+    <div class="card">
+      <h2>All Transactions</h2>
+      <div id="transactions-list"><div class="loading">Loading...</div></div>
+    </div>
+  </div>
+
+  <!-- ── Balances ── -->
+  <div class="tab-panel" id="tab-balances">
+    <div class="card">
+      <h2>Net Balances</h2>
+      <div id="net-balances"><div class="loading">Loading...</div></div>
+    </div>
+    <div class="card">
+      <h2>Settle Up</h2>
+      <p style="font-size:13px;color:#b2bec3;margin-bottom:14px;">Minimum payments to clear all debts.</p>
+      <div id="settlements"><div class="loading">Loading...</div></div>
+    </div>
+  </div>
+
+  <!-- ── People ── -->
+  <div class="tab-panel" id="tab-people">
+    <div class="card">
+      <h2>People</h2>
+      <div id="people-list" class="people-grid"><div class="loading">Loading...</div></div>
+      <div class="add-person-row">
+        <input type="text" id="new-person-name" placeholder="New person's name">
+        <button class="btn btn-outline btn-sm" id="add-person-btn" style="padding:9px 18px;font-size:14px;">Add</button>
+      </div>
+      <div id="people-alert" class="alert" style="margin-top:12px;margin-bottom:0;"></div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  // ── State ────────────────────────────────────────────────────────────────────
+  let people = [];
+
+  // ── Utilities ────────────────────────────────────────────────────────────────
+  function esc(str) {
+    const d = document.createElement('div');
+    d.appendChild(document.createTextNode(String(str)));
+    return d.innerHTML;
+  }
+
+  function showAlert(id, msg, type) {
+    const el = document.getElementById(id);
+    el.className = `alert alert-${type} show`;
+    el.textContent = msg;
+    if (type === 'success') setTimeout(() => el.className = 'alert', 3000);
+  }
+
+  function fmt(amount) {
+    return '$' + parseFloat(amount).toFixed(2);
+  }
+
+  function formatSplit(split_type, split_details) {
+    const entries = Object.entries(split_details);
+    if (split_type === 'equal') {
+      return 'Equal · ' + entries.map(([p]) => p).join(', ');
+    }
+    if (split_type === 'custom') {
+      return entries.map(([p, v]) => `${p}: $${parseFloat(v).toFixed(2)}`).join(' · ');
+    }
+    if (split_type === 'percentage') {
+      return entries.map(([p, v]) => `${p}: ${v}%`).join(' · ');
+    }
+    return '';
+  }
+
+  // ── Tabs ─────────────────────────────────────────────────────────────────────
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      if (btn.dataset.tab === 'transactions') loadTransactions();
+      if (btn.dataset.tab === 'balances') loadBalances();
+      if (btn.dataset.tab === 'people') loadPeopleTab();
+    });
+  });
+
+  // ── People ────────────────────────────────────────────────────────────────────
+  async function fetchPeople() {
+    const res = await fetch('/api/people');
+    people = await res.json();
+  }
+
+  async function loadPeopleTab() {
+    await fetchPeople();
+    renderPeopleTab();
+  }
+
+  function renderPeopleTab() {
+    const el = document.getElementById('people-list');
+    if (people.length === 0) {
+      el.innerHTML = '<div class="empty"><div class="empty-icon">👥</div>No people yet.</div>';
+    } else {
+      el.innerHTML = people.map(p => `<div class="person-chip">${esc(p)}</div>`).join('');
+    }
+  }
+
+  document.getElementById('add-person-btn').addEventListener('click', async () => {
+    const input = document.getElementById('new-person-name');
+    const name = input.value.trim();
+    if (!name) return;
+
+    const res = await fetch('/api/people', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name })
+    });
+    const data = await res.json();
+
+    if (res.ok) {
+      input.value = '';
+      await fetchPeople();
+      renderPeopleTab();
+      renderSplitPeople();
+      populatePaidBy();
+      showAlert('people-alert', `${name} added!`, 'success');
+    } else {
+      showAlert('people-alert', data.error || 'Failed to add person', 'error');
+    }
+  });
+
+  document.getElementById('new-person-name').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); document.getElementById('add-person-btn').click(); }
+  });
+
+  // ── Add Transaction form ──────────────────────────────────────────────────────
+  function populatePaidBy() {
+    const sel = document.getElementById('txn-paid-by');
+    const current = sel.value;
+    sel.innerHTML = '<option value="">Select person...</option>';
+    people.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p;
+      opt.textContent = p;
+      if (p === current) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  function getSplitType() {
+    return document.querySelector('input[name="split_type"]:checked').value;
+  }
+
+  function renderSplitPeople() {
+    const container = document.getElementById('split-people');
+    const splitType = getSplitType();
+    const paidBy = document.getElementById('txn-paid-by').value;
+
+    if (people.length === 0) {
+      container.innerHTML = '<div class="empty" style="padding:16px 0;">Add people in the People tab first.</div>';
+      return;
+    }
+
+    container.innerHTML = '';
+    people.forEach(person => {
+      const row = document.createElement('div');
+      row.className = 'split-row';
+
+      let valueInput = '';
+      if (splitType === 'custom') {
+        valueInput = `<input type="number" class="split-value" data-person="${esc(person)}" min="0" step="0.01" placeholder="0.00">
+                      <span class="unit-label">$</span>`;
+      } else if (splitType === 'percentage') {
+        valueInput = `<input type="number" class="split-value" data-person="${esc(person)}" min="0" max="100" step="0.01" placeholder="0">
+                      <span class="unit-label">%</span>`;
+      }
+
+      row.innerHTML = `
+        <label class="person-label">
+          <input type="checkbox" class="split-check" data-person="${esc(person)}" value="${esc(person)}">
+          ${esc(person)}
+        </label>
+        ${valueInput}
+      `;
+      container.appendChild(row);
+    });
+
+    // Auto-check the payer
+    if (paidBy) {
+      container.querySelectorAll('.split-check').forEach(cb => {
+        if (cb.value === paidBy) cb.checked = true;
+      });
+    }
+  }
+
+  // Update split type label styling (Safari :has fallback)
+  function updateSplitTypeLabels() {
+    document.querySelectorAll('.split-type-group label').forEach(lbl => {
+      lbl.classList.toggle('selected', lbl.querySelector('input[type="radio"]').checked);
+    });
+  }
+
+  document.querySelectorAll('input[name="split_type"]').forEach(radio => {
+    radio.addEventListener('change', () => { updateSplitTypeLabels(); renderSplitPeople(); });
+  });
+
+  document.getElementById('txn-paid-by').addEventListener('change', () => {
+    const paidBy = document.getElementById('txn-paid-by').value;
+    document.querySelectorAll('.split-check').forEach(cb => {
+      if (cb.value === paidBy) cb.checked = true;
+    });
+  });
+
+  // ── Submit transaction ────────────────────────────────────────────────────────
+  document.getElementById('txn-form').addEventListener('submit', async e => {
+    e.preventDefault();
+
+    const date = document.getElementById('txn-date').value;
+    const description = document.getElementById('txn-description').value.trim();
+    const paid_by = document.getElementById('txn-paid-by').value;
+    const amount = parseFloat(document.getElementById('txn-amount').value);
+    const split_type = getSplitType();
+
+    const checked = [...document.querySelectorAll('.split-check:checked')];
+    if (checked.length === 0) {
+      showAlert('add-alert', 'Select at least one person for the split.', 'error');
+      return;
+    }
+
+    const split_details = {};
+
+    if (split_type === 'equal') {
+      checked.forEach(cb => { split_details[cb.value] = null; });
+
+    } else if (split_type === 'custom') {
+      let total = 0;
+      for (const cb of checked) {
+        const inp = document.querySelector(`.split-value[data-person="${cb.value}"]`);
+        const val = parseFloat(inp?.value) || 0;
+        split_details[cb.value] = val;
+        total += val;
+      }
+      if (Math.abs(total - amount) > 0.01) {
+        showAlert('add-alert', `Custom amounts sum to $${total.toFixed(2)}, expected $${amount.toFixed(2)}.`, 'error');
+        return;
+      }
+
+    } else if (split_type === 'percentage') {
+      let total = 0;
+      for (const cb of checked) {
+        const inp = document.querySelector(`.split-value[data-person="${cb.value}"]`);
+        const val = parseFloat(inp?.value) || 0;
+        split_details[cb.value] = val;
+        total += val;
+      }
+      if (Math.abs(total - 100) > 0.01) {
+        showAlert('add-alert', `Percentages sum to ${total.toFixed(1)}%, must be 100%.`, 'error');
+        return;
+      }
+    }
+
+    try {
+      const res = await fetch('/api/transactions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date, description, paid_by, amount, split_type, split_details })
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        showAlert('add-alert', 'Transaction added!', 'success');
+        document.getElementById('txn-form').reset();
+        setDefaultDate();
+        renderSplitPeople();
+        updateSplitTypeLabels();
+      } else {
+        showAlert('add-alert', data.error || 'Failed to add transaction.', 'error');
+      }
+    } catch {
+      showAlert('add-alert', 'Network error. Is the server running?', 'error');
+    }
+  });
+
+  function setDefaultDate() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('txn-date').value = today;
+  }
+
+  // ── Transactions tab ─────────────────────────────────────────────────────────
+  async function loadTransactions() {
+    const el = document.getElementById('transactions-list');
+    el.innerHTML = '<div class="loading">Loading...</div>';
+    try {
+      const res = await fetch('/api/transactions');
+      const txns = await res.json();
+
+      if (txns.length === 0) {
+        el.innerHTML = '<div class="empty"><div class="empty-icon">🧾</div>No transactions yet.</div>';
+        return;
+      }
+
+      el.innerHTML = [...txns].reverse().map(txn => `
+        <div class="txn-item">
+          <div class="txn-body">
+            <div class="txn-description">${esc(txn.description)}</div>
+            <div class="txn-meta">${esc(txn.date)} &nbsp;·&nbsp; Paid by <strong>${esc(txn.paid_by)}</strong></div>
+            <div class="txn-split">${esc(formatSplit(txn.split_type, txn.split_details))}</div>
+          </div>
+          <div class="txn-right">
+            <span class="txn-amount">${fmt(txn.amount)}</span>
+            <button class="btn btn-danger btn-sm" onclick="deleteTxn(${txn.id})">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    } catch {
+      el.innerHTML = '<div class="empty">Failed to load transactions.</div>';
+    }
+  }
+
+  async function deleteTxn(id) {
+    if (!confirm('Delete this transaction?')) return;
+    const res = await fetch(`/api/transactions/${id}`, { method: 'DELETE' });
+    if (res.ok) {
+      loadTransactions();
+    } else {
+      alert('Failed to delete transaction.');
+    }
+  }
+
+  // ── Balances tab ──────────────────────────────────────────────────────────────
+  async function loadBalances() {
+    document.getElementById('net-balances').innerHTML = '<div class="loading">Loading...</div>';
+    document.getElementById('settlements').innerHTML = '<div class="loading">Loading...</div>';
+
+    try {
+      const res = await fetch('/api/balances');
+      const { net_balances, settlements } = await res.json();
+
+      // Net balances
+      const netEl = document.getElementById('net-balances');
+      const entries = Object.entries(net_balances).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0) {
+        netEl.innerHTML = '<div class="empty">No transactions yet.</div>';
+      } else {
+        netEl.innerHTML = entries.map(([person, amount]) => {
+          const positive = amount >= 0;
+          const label = positive ? 'gets back' : 'owes';
+          return `
+            <div class="balance-row">
+              <span class="balance-person">${esc(person)}</span>
+              <span class="balance-amount ${positive ? 'positive' : 'negative'}">
+                ${positive ? '+' : ''}${fmt(amount)}
+                <span style="font-weight:400;font-size:12px;margin-left:4px;">(${label})</span>
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Settlements
+      const settleEl = document.getElementById('settlements');
+      if (settlements.length === 0) {
+        settleEl.innerHTML = '<div class="empty"><div class="empty-icon">✅</div>Everyone is settled up!</div>';
+      } else {
+        settleEl.innerHTML = settlements.map(s => `
+          <div class="settlement-item">
+            <strong>${esc(s.from)}</strong> → <strong>${esc(s.to)}</strong>
+            <span class="settlement-amount">${fmt(s.amount)}</span>
+          </div>
+        `).join('');
+      }
+    } catch {
+      document.getElementById('net-balances').innerHTML = '<div class="empty">Failed to load.</div>';
+      document.getElementById('settlements').innerHTML = '';
+    }
+  }
+
+  // ── Init ──────────────────────────────────────────────────────────────────────
+  async function init() {
+    setDefaultDate();
+    await fetchPeople();
+    populatePaidBy();
+    renderSplitPeople();
+    updateSplitTypeLabels();
+  }
+
+  init();
+</script>
+</body>
+</html>

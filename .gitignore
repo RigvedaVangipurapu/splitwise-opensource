@@ -1,0 +1,7 @@
+credentials.json
+*.json
+!static/manifest.json
+.env
+__pycache__/
+*.pyc
+.DS_Store
